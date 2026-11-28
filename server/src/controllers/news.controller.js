@@ -131,6 +131,9 @@ exports.createGallery = asyncHandler(async (req, res) => {
   const { title, mediaType, relatedType, relatedId } = req.body;
   const fileUrl = req.file ? req.file.path : req.body.mediaUrl;
   const mediaPublicId = req.file ? req.file.filename : null;
+  const resolvedMediaType = req.file?.mimetype?.startsWith('video/')
+    ? 'video'
+    : (mediaType || 'image');
 
   if (!fileUrl) {
     return res.status(400).json({ success: false, error: 'Media file or URL is required.' });
@@ -139,7 +142,7 @@ exports.createGallery = asyncHandler(async (req, res) => {
   const { rows } = await pool.query(
     `INSERT INTO gallery (title, media_url, media_public_id, media_type, related_type, related_id)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-    [title, fileUrl, mediaPublicId, mediaType || 'image', relatedType, relatedId]
+    [title, fileUrl, mediaPublicId, resolvedMediaType, relatedType, relatedId]
   );
 
   await logAction({
@@ -269,7 +272,9 @@ exports.deleteGallery = asyncHandler(async (req, res) => {
   }
 
   if (rows[0].media_public_id) {
-    await deleteFromCloudinary(rows[0].media_public_id, rows[0].media_type === 'image' ? 'image' : 'raw');
+    const resourceType =
+      rows[0].media_type === 'video' ? 'video' : rows[0].media_type === 'image' ? 'image' : 'raw';
+    await deleteFromCloudinary(rows[0].media_public_id, resourceType);
   }
 
   await pool.query('DELETE FROM gallery WHERE id = $1', [id]);

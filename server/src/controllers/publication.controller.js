@@ -76,7 +76,7 @@ exports.getPublicationBySlug = asyncHandler(async (req, res) => {
 // Admin: POST /admin/publications
 exports.createPublication = asyncHandler(async (req, res) => {
   const { type, title, authorsText, abstract, isbn, year, pdfUrl, isFeatured } = req.body;
-  const coverUrl = req.file ? req.file.path : req.body.coverUrl;
+  const coverUrl = req.file ? req.file.path : req.body.coverImageUrl || req.body.coverUrl;
   const coverPublicId = req.file ? req.file.filename : null;
   const slug = await uniqueSlug('publications', title);
 
@@ -101,7 +101,7 @@ exports.createPublication = asyncHandler(async (req, res) => {
 exports.updatePublication = asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { type, title, authorsText, abstract, isbn, year, pdfUrl, isFeatured } = req.body;
-  const coverUrl = req.file ? req.file.path : req.body.coverUrl;
+  const coverUrl = req.file ? req.file.path : req.body.coverImageUrl || req.body.coverUrl;
   const coverPublicId = req.file ? req.file.filename : undefined;
 
   if (coverPublicId) {

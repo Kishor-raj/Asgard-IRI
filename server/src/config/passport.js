@@ -3,6 +3,10 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const pool = require('./db');
 
 const findOrCreateOAuthUser = async (provider, oauthId, email, fullName, avatarUrl) => {
+  if (!email) {
+    throw new Error('Verified email address is required from OAuth provider.');
+  }
+
   // 1. Look up by provider + oauthId
   const { rows: existing } = await pool.query(
     'SELECT * FROM users WHERE oauth_provider = $1 AND oauth_id = $2',
@@ -10,12 +14,15 @@ const findOrCreateOAuthUser = async (provider, oauthId, email, fullName, avatarU
   );
   if (existing.length) return existing[0];
 
-  // 2. Look up by email — link OAuth to existing password account
+  // 2. Look up by email — link OAuth only if account is active (never auto-approve pending/rejected accounts)
   const { rows: byEmail } = await pool.query(
-    'SELECT * FROM users WHERE email = $1',
+    'SELECT * FROM users WHERE LOWER(email) = LOWER($1)',
     [email]
   );
   if (byEmail.length) {
+    if (byEmail[0].status !== 'active') {
+      return byEmail[0];
+    }
     await pool.query(
       'UPDATE users SET oauth_provider=$1, oauth_id=$2, avatar_url=$3 WHERE id=$4',
       [provider, oauthId, avatarUrl, byEmail[0].id]
@@ -23,11 +30,11 @@ const findOrCreateOAuthUser = async (provider, oauthId, email, fullName, avatarU
     return byEmail[0];
   }
 
-  // 3. Create new user — auto-approved
+  // 3. Create new participant user — auto-approved
   const { rows: created } = await pool.query(
     `INSERT INTO users
        (email, full_name, role, status, oauth_provider, oauth_id, avatar_url, password_hash)
-     VALUES ($1, $2, 'participant_applicant', 'active', $3, $4, $5, '')
+     VALUES (LOWER($1), $2, 'participant_applicant', 'active', $3, $4, $5, '')
      RETURNING *`,
     [email, fullName, provider, oauthId, avatarUrl]
   );
@@ -68,10 +75,14 @@ if (googleClientId && googleClientSecret) {
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
+        const primaryEmail = profile.emails?.[0];
+        if (!primaryEmail?.value || primaryEmail.verified === false) {
+          return done(new Error('Verified email required.'), null);
+        }
         const user = await findOrCreateOAuthUser(
           'google',
           profile.id,
-          profile.emails?.[0]?.value,
+          primaryEmail.value,
           profile.displayName,
           profile.photos?.[0]?.value || null
         );

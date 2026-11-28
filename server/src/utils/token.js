@@ -1,5 +1,16 @@
 const crypto = require('crypto');
 
+const DEV_EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getSessionSecret() {
+  const secret = (process.env.SESSION_SECRET || '').trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SESSION_SECRET environment variable must be configured in production.');
+  }
+  return DEV_EPHEMERAL_SECRET;
+}
+
 function base64UrlEncode(str) {
   return Buffer.from(str)
     .toString('base64')
@@ -21,7 +32,7 @@ function base64UrlDecode(str) {
  * Zero external dependencies.
  */
 function signToken(payload, expiresInSeconds = 7 * 24 * 3600) {
-  const secret = process.env.SESSION_SECRET || 'asgard-iri-secure-jwt-secret';
+  const secret = getSessionSecret();
   const header = JSON.stringify({ alg: 'HS256', typ: 'JWT' });
   const now = Math.floor(Date.now() / 1000);
   const fullPayload = JSON.stringify({
@@ -53,7 +64,14 @@ function verifyToken(token) {
   const [headerB64, payloadB64, signature] = parts;
   const message = `${headerB64}.${payloadB64}`;
 
-  const secret = process.env.SESSION_SECRET || 'asgard-iri-secure-jwt-secret';
+  try {
+    const header = JSON.parse(base64UrlDecode(headerB64));
+    if (header.alg !== 'HS256') return null;
+  } catch {
+    return null;
+  }
+
+  const secret = getSessionSecret();
   const hmac = crypto.createHmac('sha256', secret);
   hmac.update(message);
   const expectedSignature = hmac.digest('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -78,4 +96,5 @@ function verifyToken(token) {
 module.exports = {
   signToken,
   verifyToken,
+  getSessionSecret,
 };

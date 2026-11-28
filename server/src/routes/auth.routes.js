@@ -68,6 +68,10 @@ const createSessionAndRedirect = (req, user, res) => {
       res.redirect(`${clientUrl}/login?error=oauth_failed`);
       return resolve();
     }
+    if (user.status !== 'active') {
+      res.redirect(`${clientUrl}/login?error=account_not_active`);
+      return resolve();
+    }
 
     // 1. Generate JWT token
     const token = signToken({

@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const cloudinary = require('../config/cloudinary');
@@ -143,30 +145,46 @@ async function generateAndUploadCertificate({
 
   // 3. Upload buffer to Cloudinary using upload_stream
   return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder: 'asgard-iri/certificates',
-        resource_type: 'raw',
-        public_id: `cert_${certificateUid}`,
-        flags: 'attachment',
-      },
-      (error, result) => {
-        if (error) {
-          console.error('[Cloudinary] Certificate upload error:', error);
-          // Return fallback object if Cloudinary credentials are not configured
-          return resolve({
-            pdfUrl: `/certificates/cert_${certificateUid}.pdf`,
-            pdfPublicId: `cert_${certificateUid}`,
+    const fileName = `cert_${certificateUid}.pdf`;
+    const fallbackToLocal = (error) => {
+      console.error('[Cloudinary] Certificate upload error:', error?.message || error);
+      // Fallback to local /uploads/certificates (served statically by app.js)
+      try {
+        const localDir = path.join(__dirname, '../../../uploads/certificates');
+        fs.mkdirSync(localDir, { recursive: true });
+        fs.writeFileSync(path.join(localDir, fileName), pdfBuffer);
+        return resolve({
+          pdfUrl: `/uploads/certificates/${fileName}`,
+          pdfPublicId: null,
+        });
+      } catch (fsErr) {
+        return reject(fsErr);
+      }
+    };
+
+    try {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'asgard-iri/certificates',
+          resource_type: 'raw',
+          public_id: fileName,
+          flags: 'attachment',
+        },
+        (error, result) => {
+          if (error) {
+            return fallbackToLocal(error);
+          }
+          resolve({
+            pdfUrl: result.secure_url,
+            pdfPublicId: result.public_id,
           });
         }
-        resolve({
-          pdfUrl: result.secure_url,
-          pdfPublicId: result.public_id,
-        });
-      }
-    );
+      );
 
-    uploadStream.end(pdfBuffer);
+      uploadStream.end(pdfBuffer);
+    } catch (syncErr) {
+      fallbackToLocal(syncErr);
+    }
   });
 }
 

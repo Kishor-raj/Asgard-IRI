@@ -2,6 +2,7 @@ const pool = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendMail } = require('../utils/mailer');
 const { logAction } = require('../utils/audit');
+const { escapeHtml, escapeCsvCell } = require('../utils/sanitize');
 
 // 1. POST /consultancy/request (Public)
 exports.createRequest = asyncHandler(async (req, res) => {
@@ -44,15 +45,15 @@ exports.createRequest = asyncHandler(async (req, res) => {
     subject: `New Consultation Request – ${name} (${organisation})`,
     html: `
       <h2>New Institutional / Corporate Consultation Inquiry</h2>
-      <p><strong>Principal Contact:</strong> ${name}</p>
-      <p><strong>Organisation / Client:</strong> ${organisation}</p>
-      <p><strong>Email:</strong> ${email} | <strong>Phone:</strong> ${phone}</p>
-      <p><strong>Specialized Service Domain:</strong> ${serviceType}</p>
-      <p><strong>Budget Envelope:</strong> ${budgetRange || 'Unspecified'}</p>
-      <p><strong>Target Timeline:</strong> ${preferredTimeline || 'Flexible'}</p>
+      <p><strong>Principal Contact:</strong> ${escapeHtml(name)}</p>
+      <p><strong>Organisation / Client:</strong> ${escapeHtml(organisation)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(email)} | <strong>Phone:</strong> ${escapeHtml(phone)}</p>
+      <p><strong>Specialized Service Domain:</strong> ${escapeHtml(serviceType)}</p>
+      <p><strong>Budget Envelope:</strong> ${escapeHtml(budgetRange || 'Unspecified')}</p>
+      <p><strong>Target Timeline:</strong> ${escapeHtml(preferredTimeline || 'Flexible')}</p>
       <hr/>
       <h3>Project Brief & Scope of Inquiry:</h3>
-      <p style="white-space: pre-wrap;">${projectDescription}</p>
+      <p style="white-space: pre-wrap;">${escapeHtml(projectDescription)}</p>
     `,
   });
 
@@ -181,16 +182,16 @@ exports.exportConsultancyRequestsCSV = asyncHandler(async (req, res) => {
   rows.forEach((r) => {
     const values = [
       r.id,
-      `"${(r.name || '').replace(/"/g, '""')}"`,
-      `"${(r.organisation || '').replace(/"/g, '""')}"`,
-      `"${(r.email || '').replace(/"/g, '""')}"`,
-      `"${(r.phone || '').replace(/"/g, '""')}"`,
-      `"${(r.service_type || '').replace(/"/g, '""')}"`,
-      `"${(r.budget_range || '').replace(/"/g, '""')}"`,
-      `"${(r.preferred_timeline || '').replace(/"/g, '""')}"`,
-      r.status,
+      escapeCsvCell(r.name),
+      escapeCsvCell(r.organisation),
+      escapeCsvCell(r.email),
+      escapeCsvCell(r.phone),
+      escapeCsvCell(r.service_type),
+      escapeCsvCell(r.budget_range),
+      escapeCsvCell(r.preferred_timeline),
+      escapeCsvCell(r.status),
       r.created_at ? new Date(r.created_at).toISOString() : '',
-      `"${(r.admin_notes || '').replace(/"/g, '""')}"`,
+      escapeCsvCell(r.admin_notes),
     ];
     csvRows.push(values.join(','));
   });

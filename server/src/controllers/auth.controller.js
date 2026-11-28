@@ -6,6 +6,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendMail } = require('../utils/mailer');
 const { logAction } = require('../utils/audit');
 const { signToken } = require('../utils/token');
+const { escapeHtml, isSafeUrl } = require('../utils/sanitize');
 
 // 1. POST /auth/register
 exports.register = asyncHandler(async (req, res) => {
@@ -41,9 +42,9 @@ exports.register = asyncHandler(async (req, res) => {
       <h2>New User Registration</h2>
       <p>A new user has registered and is pending approval:</p>
       <ul>
-        <li><strong>Name:</strong> ${fullName}</li>
-        <li><strong>Email:</strong> ${email}</li>
-        <li><strong>Requested Role:</strong> ${role}</li>
+        <li><strong>Name:</strong> ${escapeHtml(fullName)}</li>
+        <li><strong>Email:</strong> ${escapeHtml(email)}</li>
+        <li><strong>Requested Role:</strong> ${escapeHtml(role)}</li>
       </ul>
       <p>Please review and approve in the Admin Panel.</p>
     `,
@@ -240,7 +241,7 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
       subject: 'Reset Your ASGARD-IRI Password',
       html: `
         <h2>Reset Your Password</h2>
-        <p>Dear ${user.full_name},</p>
+        <p>Dear ${escapeHtml(user.full_name)},</p>
         <p>We received a request to reset your password. Click the link below to set a new password:</p>
         <p><a href="${resetLink}" target="_blank">Reset Password</a></p>
         <p>This link will expire in 1 hour. If you did not request this, you can safely ignore this email.</p>
@@ -293,6 +294,10 @@ exports.resetPassword = asyncHandler(async (req, res) => {
     resetRecord.id,
   ]);
 
+  // Revoke all active JWTs and sessions after password reset
+  await pool.query('DELETE FROM sessions WHERE user_id = $1', [resetRecord.user_id]).catch(() => {});
+  await pool.query("DELETE FROM user_sessions WHERE (sess::jsonb ->> 'userId')::int = $1", [resetRecord.user_id]).catch(() => {});
+
   res.status(200).json({
     success: true,
     message: 'Password reset successful. You may now log in.',
@@ -343,7 +348,10 @@ exports.updateMe = asyncHandler(async (req, res) => {
     updates.push(`bio = $${params.length}`);
   }
   if (profilePhoto !== undefined) {
-    params.push(profilePhoto);
+    if (profilePhoto && !isSafeUrl(profilePhoto)) {
+      return res.status(400).json({ success: false, error: 'Invalid profile photo URL.' });
+    }
+    params.push(profilePhoto || null);
     updates.push(`profile_photo = $${params.length}`);
   }
   if (affiliation !== undefined) {

@@ -4,6 +4,7 @@ const pool = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { logAction } = require('../utils/audit');
 const { autoIssueCertificate } = require('./certificate.controller');
+const { escapeCsvCell } = require('../utils/sanitize');
 
 let razorpayClient = null;
 try {
@@ -20,12 +21,35 @@ try {
 // POST /payments/create-order
 exports.createOrder = asyncHandler(async (req, res) => {
   const { amount, currency = 'INR', entityType, entityId } = req.body;
-  const userId = req.user ? req.user.id : null;
+  const userId = req.user.id;
 
   if (!amount || !entityType || !entityId) {
     return res.status(400).json({
       success: false,
       error: 'amount, entityType, and entityId are required.',
+    });
+  }
+
+  const allowedEntityTypes = ['conference_registration', 'academy_registration'];
+  if (!allowedEntityTypes.includes(entityType)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid entityType for payment.',
+    });
+  }
+
+  // Verify the target registration exists and belongs to the authenticated user
+  const regTable = entityType === 'conference_registration'
+    ? 'conference_registrations'
+    : 'academy_registrations';
+  const { rows: regOwnerRows } = await pool.query(
+    `SELECT id FROM ${regTable} WHERE id = $1 AND user_id = $2`,
+    [entityId, userId]
+  );
+  if (regOwnerRows.length === 0) {
+    return res.status(403).json({
+      success: false,
+      error: 'Registration not found or does not belong to your account.',
     });
   }
 
@@ -80,14 +104,45 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     razorpay_order_id,
     razorpay_payment_id,
     razorpay_signature,
-    entityType,
-    entityId,
   } = req.body;
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return res.status(400).json({
       success: false,
       error: 'razorpay_order_id, razorpay_payment_id, and razorpay_signature are required.',
+    });
+  }
+
+  if (process.env.NODE_ENV === 'production' && !process.env.RAZORPAY_KEY_SECRET) {
+    return res.status(500).json({
+      success: false,
+      error: 'Payment gateway secret is not configured.',
+    });
+  }
+
+  // Look up existing order and enforce ownership & pending status before verifying
+  const { rows: existingPayments } = await pool.query(
+    'SELECT * FROM payments WHERE order_id = $1',
+    [razorpay_order_id]
+  );
+  if (existingPayments.length === 0) {
+    return res.status(404).json({
+      success: false,
+      error: 'Payment order not found.',
+    });
+  }
+
+  const existingPayment = existingPayments[0];
+  if (existingPayment.user_id && existingPayment.user_id !== req.user.id) {
+    return res.status(403).json({
+      success: false,
+      error: 'You are not authorised to verify this payment order.',
+    });
+  }
+  if (existingPayment.status === 'paid') {
+    return res.status(409).json({
+      success: false,
+      error: 'Payment order has already been verified.',
     });
   }
 
@@ -98,13 +153,17 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     .update(body)
     .digest('hex');
 
+  const sigBuf = Buffer.from(String(razorpay_signature));
+  const expBuf = Buffer.from(expectedSig);
+  const sigMatches = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+
   // Verify HMAC signature
-  if (expectedSig !== razorpay_signature) {
+  if (!sigMatches) {
     // Record failed payment
     await pool.query(
       `UPDATE payments
        SET status = 'failed', payment_id = $1, updated_at = NOW()
-       WHERE order_id = $2`,
+       WHERE order_id = $2 AND status = 'created'`,
       [razorpay_payment_id, razorpay_order_id]
     );
 
@@ -114,22 +173,25 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     });
   }
 
-  // Update payments table to 'paid'
+  // Update payments table to 'paid' atomically from 'created'
   const paymentResult = await pool.query(
     `UPDATE payments
      SET status = 'paid', payment_id = $1, updated_at = NOW()
-     WHERE order_id = $2
+     WHERE order_id = $2 AND status = 'created'
      RETURNING *`,
     [razorpay_payment_id, razorpay_order_id]
   );
 
-  let targetEntityType = entityType;
-  let targetEntityId = entityId;
-
-  if (paymentResult.rows.length > 0) {
-    targetEntityType = targetEntityType || paymentResult.rows[0].entity_type;
-    targetEntityId = targetEntityId || paymentResult.rows[0].entity_id;
+  if (paymentResult.rows.length === 0) {
+    return res.status(409).json({
+      success: false,
+      error: 'Payment order could not be finalized.',
+    });
   }
+
+  // Always derive target entity strictly from the verified server-side payment record
+  const targetEntityType = paymentResult.rows[0].entity_type;
+  const targetEntityId = paymentResult.rows[0].entity_id;
 
   let updatedRegistration = null;
   let issuedCertificate = null;
@@ -139,9 +201,9 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     const regRes = await pool.query(
       `UPDATE conference_registrations
        SET payment_status = 'paid', updated_at = NOW()
-       WHERE id = $1
+       WHERE id = $1 AND user_id = $2
        RETURNING *`,
-      [targetEntityId]
+      [targetEntityId, req.user.id]
     );
     if (regRes.rows.length > 0) {
       updatedRegistration = regRes.rows[0];
@@ -167,9 +229,9 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     const regRes = await pool.query(
       `UPDATE academy_registrations
        SET payment_status = 'paid', status = 'confirmed', updated_at = NOW()
-       WHERE id = $1
+       WHERE id = $1 AND user_id = $2
        RETURNING *`,
-      [targetEntityId]
+      [targetEntityId, req.user.id]
     );
     if (regRes.rows.length > 0) {
       updatedRegistration = regRes.rows[0];
@@ -228,9 +290,12 @@ exports.adminGetPayments = asyncHandler(async (req, res) => {
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-  params.push(parseInt(limit, 10));
+  const safeLimit = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
+  const safeOffset = Math.max(0, parseInt(offset, 10) || 0);
+
+  params.push(safeLimit);
   const limitClause = `LIMIT $${params.length}`;
-  params.push(parseInt(offset, 10));
+  params.push(safeOffset);
   const offsetClause = `OFFSET $${params.length}`;
 
   const query = `
@@ -311,16 +376,16 @@ exports.exportPaymentsCSV = asyncHandler(async (req, res) => {
   for (const row of rows) {
     const csvLine = [
       row.id,
-      `"${row.order_id || ''}"`,
-      `"${row.payment_id || ''}"`,
+      escapeCsvCell(row.order_id),
+      escapeCsvCell(row.payment_id),
       row.amount,
-      row.currency,
-      row.status,
-      row.entity_type,
+      escapeCsvCell(row.currency),
+      escapeCsvCell(row.status),
+      escapeCsvCell(row.entity_type),
       row.entity_id,
-      `"${(row.user_name || '').replace(/"/g, '""')}"`,
-      `"${(row.user_email || '').replace(/"/g, '""')}"`,
-      `"${row.created_at ? new Date(row.created_at).toISOString() : ''}"`,
+      escapeCsvCell(row.user_name),
+      escapeCsvCell(row.user_email),
+      escapeCsvCell(row.created_at ? new Date(row.created_at).toISOString() : ''),
     ].join(',');
     res.write(csvLine + '\n');
   }

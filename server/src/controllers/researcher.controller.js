@@ -2,6 +2,7 @@ const pool = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendMail } = require('../utils/mailer');
 const { deleteFromCloudinary } = require('../utils/cloudinaryDelete');
+const { escapeHtml } = require('../utils/sanitize');
 
 // 1. GET /researchers?search=&area=&page=
 exports.getResearchers = asyncHandler(async (req, res) => {
@@ -67,7 +68,9 @@ exports.getResearcherById = asyncHandler(async (req, res) => {
     `SELECT rp.*, u.full_name, u.email, u.profile_photo, u.bio as user_bio
      FROM researcher_profiles rp
      JOIN users u ON rp.user_id = u.id
-     WHERE rp.id = $1 OR rp.user_id = $1`,
+     WHERE (rp.id = $1 OR rp.user_id = $1)
+       AND rp.is_public = true
+       AND u.status = 'active'`,
     [id]
   );
 
@@ -308,13 +311,13 @@ exports.collaborationRequest = asyncHandler(async (req, res) => {
     subject: `Academic Collaboration Request from ${name}`,
     html: `
       <h2>Academic Collaboration Request</h2>
-      <p>Dear ${researcher.full_name},</p>
+      <p>Dear ${escapeHtml(researcher.full_name)},</p>
       <p>You have received a new research collaboration proposal via ASGARD-IRI:</p>
-      <p><strong>From:</strong> ${name} (<a href="mailto:${email}">${email}</a>)</p>
-      ${affiliation ? `<p><strong>Affiliation:</strong> ${affiliation}</p>` : ''}
-      <p><strong>Subject:</strong> ${subject || 'Research Collaboration'}</p>
+      <p><strong>From:</strong> ${escapeHtml(name)} (<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>)</p>
+      ${affiliation ? `<p><strong>Affiliation:</strong> ${escapeHtml(affiliation)}</p>` : ''}
+      <p><strong>Subject:</strong> ${escapeHtml(subject || 'Research Collaboration')}</p>
       <p><strong>Proposal Summary:</strong></p>
-      <p style="background: #f4f4f4; padding: 12px; border-radius: 6px;">${message}</p>
+      <p style="background: #f4f4f4; padding: 12px; border-radius: 6px;">${escapeHtml(message)}</p>
     `,
   });
 
