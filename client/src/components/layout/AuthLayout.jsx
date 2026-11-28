@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 export default function AuthLayout({
   children,
@@ -14,6 +15,30 @@ export default function AuthLayout({
   brandPills = null,
   cardMaxWidth = 'max-w-[440px]',
 }) {
+  const formSectionRef = useRef(null);
+  const { pathname } = useLocation();
+
+  // On mobile/tablet (single-column stacked layout < lg), automatically scroll to the form panel
+  // so users land directly on the sign-in / registration fields instead of the branding header.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isStackedLayout = window.matchMedia('(max-width: 1023px)').matches;
+    if (!isStackedLayout || !formSectionRef.current) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(() => {
+      const sectionEl = formSectionRef.current;
+      if (!sectionEl) return;
+      const targetTop = sectionEl.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({
+        top: targetTop,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      });
+    }, 80);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname, title]);
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] min-h-screen font-sans bg-[#060d22] text-[#f5efe1]">
       {/* ============== LEFT: BRAND PANEL ============== */}
@@ -116,7 +141,10 @@ export default function AuthLayout({
       </aside>
 
       {/* ============== RIGHT: FORM PANEL ============== */}
-      <section className="relative bg-gradient-to-b from-[#0c1a38] to-[#0a1330] flex items-center justify-center p-6 sm:p-10 lg:p-12 overflow-y-auto">
+      <section
+        ref={formSectionRef}
+        className="relative bg-gradient-to-b from-[#0c1a38] to-[#0a1330] flex items-center justify-center p-6 sm:p-10 lg:p-12 overflow-y-auto"
+      >
         <div className={`w-full ${cardMaxWidth} relative z-10 py-6`}>
           {/* Mobile Logo on small screens */}
           <div className="flex lg:hidden items-center justify-center gap-3 mb-6">
