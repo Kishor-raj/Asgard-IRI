@@ -72,6 +72,13 @@ exports.updateConference = asyncHandler(async (req, res) => {
   const coverUrl = req.file ? req.file.path : req.body.coverImageUrl || req.body.coverUrl;
   const coverPublicId = req.file ? req.file.filename : undefined;
 
+  if (coverPublicId) {
+    const { rows: oldConf } = await pool.query('SELECT cover_public_id FROM conferences WHERE id = $1', [id]);
+    if (oldConf[0]?.cover_public_id) {
+      await deleteFromCloudinary(oldConf[0].cover_public_id, 'image');
+    }
+  }
+
   const { rows } = await pool.query(
     `UPDATE conferences
      SET title = COALESCE($1, title),

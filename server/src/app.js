@@ -12,6 +12,7 @@ const session     = require('express-session');
 const pgSession   = require('connect-pg-simple')(session);
 const passport    = require('./config/passport');
 const pool        = require('./config/db');
+const { getSessionSecret } = require('./utils/token');
 
 const app = express();
 
@@ -59,7 +60,7 @@ const cookieSecure = isProduction || cookieSameSite === 'none';
 app.use(session({
   store: new pgSession({ pool, tableName: 'user_sessions', createTableIfMissing: true }),
   name: 'connect.sid',
-  secret: process.env.SESSION_SECRET || 'asgard-iri-secure-session-secret',
+  secret: getSessionSecret(),
   resave: false,
   saveUninitialized: false,
   proxy: true,
@@ -75,11 +76,26 @@ app.use(session({
 app.use(passport.initialize());
 app.use(passport.session());
 
-// Rate limiting on auth routes
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20,
-  message: { success: false, error: 'Too many attempts. Try again in 15 minutes.' }
+// Rate limiting on auth & public submission routes
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many attempts. Try again in 15 minutes.' },
+});
+const publicFormLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests. Please try again later.' },
 });
 app.use('/api/v1/auth', authLimiter);
+app.use('/auth', authLimiter);
+app.use('/api/v1/contact', publicFormLimiter);
+app.use('/api/v1/consultancy/request', publicFormLimiter);
+app.use('/api/v1/researchers/:id/collaboration-request', publicFormLimiter);
 
 // Routes — Phase 0: scaffold all, controllers added per phase
 const authRoutes = require('./routes/auth.routes');

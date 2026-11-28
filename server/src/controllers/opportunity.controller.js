@@ -4,6 +4,7 @@ const { uniqueSlug } = require('../utils/slugify');
 const { logAction } = require('../utils/audit');
 const { sendMail } = require('../utils/mailer');
 const { deleteFromCloudinary } = require('../utils/cloudinaryDelete');
+const { escapeHtml } = require('../utils/sanitize');
 
 // 1. GET /opportunities
 exports.getOpportunities = asyncHandler(async (req, res) => {
@@ -109,17 +110,21 @@ exports.applyOpportunity = asyncHandler(async (req, res) => {
     [id, userId, coverLetter, resumeUrl, resumePublicId]
   );
 
+  const fullResumeUrl = resumeUrl
+    ? (/^https?:\/\//i.test(resumeUrl) ? resumeUrl : `${process.env.CLIENT_URL || 'http://localhost:5173'}${resumeUrl}`)
+    : null;
+
   // Notify HR Admin
   await sendMail({
     to: process.env.ADMIN_EMAIL || 'admin@asgard-iri.org',
     subject: `New Application – ${opps[0].title}`,
     html: `
       <h2>New Opportunity Application</h2>
-      <p><strong>Candidate:</strong> ${req.user.full_name} (${req.user.email})</p>
-      <p><strong>Position:</strong> ${opps[0].title} (${opps[0].category})</p>
+      <p><strong>Candidate:</strong> ${escapeHtml(req.user.full_name)} (${escapeHtml(req.user.email)})</p>
+      <p><strong>Position:</strong> ${escapeHtml(opps[0].title)} (${escapeHtml(opps[0].category)})</p>
       <p><strong>Cover Letter:</strong></p>
-      <p>${coverLetter}</p>
-      ${resumeUrl ? `<p><a href="${process.env.CLIENT_URL || 'http://localhost:5173'}${resumeUrl}">Download Resume</a></p>` : ''}
+      <p>${escapeHtml(coverLetter)}</p>
+      ${fullResumeUrl ? `<p><a href="${escapeHtml(fullResumeUrl)}">Download Resume</a></p>` : ''}
     `,
   });
 

@@ -1,8 +1,10 @@
+const crypto = require('crypto');
 const pool = require('../config/db');
 const { verifyToken } = require('../utils/token');
 
 const authenticate = async (req, res, next) => {
   let userId = null;
+  let jwtToken = null;
 
   // 1. Check Authorization header: Bearer <token>
   const authHeader = req.headers.authorization;
@@ -11,6 +13,7 @@ const authenticate = async (req, res, next) => {
     const decoded = verifyToken(rawToken);
     if (decoded?.userId) {
       userId = decoded.userId;
+      jwtToken = rawToken;
     }
   }
 
@@ -25,9 +28,11 @@ const authenticate = async (req, res, next) => {
     for (const cookie of rawCookies) {
       const [k, ...v] = cookie.trim().split('=');
       if (k === 'token') {
-        const decoded = verifyToken(decodeURIComponent(v.join('=').trim()));
+        const cookieToken = decodeURIComponent(v.join('=').trim());
+        const decoded = verifyToken(cookieToken);
         if (decoded?.userId) {
           userId = decoded.userId;
+          jwtToken = cookieToken;
           break;
         }
       }
@@ -39,6 +44,18 @@ const authenticate = async (req, res, next) => {
   }
 
   try {
+    // If authenticating via JWT, verify the token has not been revoked in sessions
+    if (jwtToken) {
+      const tokenHash = crypto.createHash('sha256').update(jwtToken).digest('hex');
+      const { rows: sessRows } = await pool.query(
+        'SELECT id FROM sessions WHERE user_id = $1 AND token_hash = $2 AND expires_at > NOW()',
+        [userId, tokenHash]
+      );
+      if (sessRows.length === 0) {
+        return res.status(401).json({ success: false, error: 'Session revoked or expired.' });
+      }
+    }
+
     const { rows } = await pool.query(
       'SELECT id, email, full_name, role, status, affiliation FROM users WHERE id = $1',
       [userId]
@@ -47,7 +64,12 @@ const authenticate = async (req, res, next) => {
       return res.status(401).json({ success: false, error: 'Session invalid.' });
     }
 
+    if (rows[0].status !== 'active') {
+      return res.status(403).json({ success: false, error: 'Account is not active.' });
+    }
+
     req.user = rows[0]; // { id, email, full_name, role, status, affiliation }
+    req.jwtToken = jwtToken;
 
     // Synchronize session if session store is active
     if (req.session) {

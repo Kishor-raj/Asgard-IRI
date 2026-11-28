@@ -2,6 +2,7 @@ const pool = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { logAction } = require('../utils/audit');
 const { sendMail } = require('../utils/mailer');
+const { escapeHtml } = require('../utils/sanitize');
 
 // GET /admin/dashboard/stats
 exports.getDashboardStats = asyncHandler(async (req, res) => {
@@ -94,8 +95,8 @@ exports.approveUser = asyncHandler(async (req, res) => {
     subject: 'Your ASGARD-IRI Account is Approved',
     html: `
       <h2>Account Approved</h2>
-      <p>Dear ${user.full_name},</p>
-      <p>Congratulations! Your account request as <strong>${user.role}</strong> has been approved by the foundation administrator.</p>
+      <p>Dear ${escapeHtml(user.full_name)},</p>
+      <p>Congratulations! Your account request as <strong>${escapeHtml(user.role)}</strong> has been approved by the foundation administrator.</p>
       <p>You can now log in at <a href="${process.env.CLIENT_URL || 'http://localhost:5173'}/login">ASGARD-IRI Portal</a>.</p>
     `,
   });
@@ -126,13 +127,17 @@ exports.rejectUser = asyncHandler(async (req, res) => {
 
   const user = rows[0];
 
+  // Immediately revoke any existing sessions/tokens for rejected user
+  await pool.query('DELETE FROM sessions WHERE user_id = $1', [user.id]).catch(() => {});
+  await pool.query("DELETE FROM user_sessions WHERE (sess::jsonb ->> 'userId')::int = $1", [user.id]).catch(() => {});
+
   // Send rejection email
   await sendMail({
     to: user.email,
     subject: 'ASGARD-IRI Account Application Update',
     html: `
       <h2>Account Status Update</h2>
-      <p>Dear ${user.full_name},</p>
+      <p>Dear ${escapeHtml(user.full_name)},</p>
       <p>Thank you for your interest in ASGARD-IRI. At this time, your registration request could not be approved.</p>
       <p>If you believe this was in error, please contact our administrative team.</p>
     `,
@@ -277,14 +282,15 @@ exports.getAdminAnalytics = asyncHandler(async (req, res) => {
 
 // GET /admin/audit-logs
 exports.getAuditLogs = asyncHandler(async (req, res) => {
-  const { limit = 50, offset = 0 } = req.query;
+  const safeLimit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
+  const safeOffset = Math.max(0, parseInt(req.query.offset, 10) || 0);
   const { rows } = await pool.query(
     `SELECT a.*, u.full_name AS user_name, u.email AS user_email
      FROM audit_logs a
      LEFT JOIN users u ON u.id = a.user_id
      ORDER BY a.created_at DESC
      LIMIT $1 OFFSET $2`,
-    [parseInt(limit, 10), parseInt(offset, 10)]
+    [safeLimit, safeOffset]
   );
   res.status(200).json({ success: true, data: rows });
 });

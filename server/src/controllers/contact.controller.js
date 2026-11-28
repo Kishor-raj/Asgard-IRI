@@ -1,6 +1,7 @@
 const pool = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendMail } = require('../utils/mailer');
+const { escapeHtml } = require('../utils/sanitize');
 
 // POST /contact
 exports.submitContact = asyncHandler(async (req, res) => {
@@ -17,10 +18,10 @@ exports.submitContact = asyncHandler(async (req, res) => {
     subject: `New Contact Enquiry – ${subject}`,
     html: `
       <h2>New Contact Enquiry</h2>
-      <p><strong>From:</strong> ${name} (${email}, Phone: ${phone || 'N/A'})</p>
-      <p><strong>Subject:</strong> ${subject}</p>
+      <p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)}, Phone: ${escapeHtml(phone || 'N/A')})</p>
+      <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
       <p><strong>Message:</strong></p>
-      <p>${message}</p>
+      <p>${escapeHtml(message)}</p>
     `,
   });
 
