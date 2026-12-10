@@ -3,7 +3,7 @@ const router = express.Router();
 
 const { authenticate } = require('../middleware/auth.middleware');
 const { authorise } = require('../middleware/role.middleware');
-const { uploadGallery, uploadCover, uploadCertificate, uploadPhoto } = require('../middleware/upload.middleware');
+const { uploadGallery, uploadCover, uploadCertificate, uploadPhoto, uploadHeroSlide } = require('../middleware/upload.middleware');
 
 const adminController = require('../controllers/admin.controller');
 const opportunityController = require('../controllers/opportunity.controller');
@@ -19,6 +19,7 @@ const consultancyController = require('../controllers/consultancy.controller');
 const settingsController = require('../controllers/settings.controller');
 const paymentController = require('../controllers/payment.controller');
 const partnerController = require('../controllers/partner.controller');
+const heroSlideController = require('../controllers/heroSlide.controller');
 
 // Role constants
 const ADMIN_ROLES = ['super_admin', 'foundation_admin'];
@@ -116,6 +117,12 @@ router.get('/consultancy/requests/export', consultancyController.exportConsultan
 
 // Settings Management
 router.put('/settings/public-school-active', authorise(...ADMIN_ROLES), settingsController.setPublicSchoolActive);
+
+// Hero 3D Coverflow Slides Management
+router.get('/hero-slides', heroSlideController.adminGetHeroSlides);
+router.post('/hero-slides', uploadHeroSlide.single('image'), heroSlideController.adminCreateHeroSlide);
+router.put('/hero-slides/:id', uploadHeroSlide.single('image'), heroSlideController.adminUpdateHeroSlide);
+router.delete('/hero-slides/:id', heroSlideController.adminDeleteHeroSlide);
 
 // Analytics Dashboard (Phase 5)
 router.get('/analytics', adminController.getAdminAnalytics);

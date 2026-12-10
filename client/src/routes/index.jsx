@@ -68,6 +68,7 @@ import AdminSettingsPage from '../pages/Admin/Settings';
 import AdminAnalyticsPage from '../pages/Admin/Analytics';
 import AdminPaymentsPage from '../pages/Admin/Payments';
 import AdminPartnersPage from '../pages/Admin/Partners';
+import AdminHeroSlidesPage from '../pages/Admin/HeroSlides';
 import PartnersPage from '../pages/Partners';
 
 export default function AppRoutes() {
@@ -379,6 +380,7 @@ export default function AppRoutes() {
         <Route path="analytics" element={<AdminAnalyticsPage />} />
         <Route path="payments" element={<AdminPaymentsPage />} />
         <Route path="partners" element={<AdminPartnersPage />} />
+        <Route path="hero-slides" element={<AdminHeroSlidesPage />} />
         <Route path="settings" element={<AdminSettingsPage />} />
       </Route>
 

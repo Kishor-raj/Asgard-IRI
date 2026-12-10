@@ -287,6 +287,23 @@ export const updateAdminPartner = (id, formData) =>
 export const deleteAdminPartner = (id) =>
   api.delete(`/admin/partners/${id}`).then((r) => r.data);
 
+// Hero 3D Coverflow Slides (Cloudinary)
+export const getAdminHeroSlides = () =>
+  api.get('/admin/hero-slides').then((r) => r.data);
+
+export const createAdminHeroSlide = (formData) =>
+  api.post('/admin/hero-slides', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }).then((r) => r.data);
+
+export const updateAdminHeroSlide = (id, formData) =>
+  api.put(`/admin/hero-slides/${id}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }).then((r) => r.data);
+
+export const deleteAdminHeroSlide = (id) =>
+  api.delete(`/admin/hero-slides/${id}`).then((r) => r.data);
+
 
 
 

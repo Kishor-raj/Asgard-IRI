@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import useFetch from '../../hooks/useFetch';
 import { getHomeSummary } from '../../services/content.service';
 import SkeletonCard from '../../components/common/SkeletonCard';
+import HeroCoverflow from './HeroCoverflow';
+import './hero-coverflow.css';
 
 // ── Animated Counter Hook ────────────────────────────────────────────────────
 function useCounter(target, duration = 1600, start = false) {
@@ -332,133 +334,61 @@ export default function HomePage() {
         />
       </Helmet>
 
-      {/* ===================== HERO ===================== */}
-      <section
-        className="relative min-h-screen flex items-center pt-28 sm:pt-36 pb-20 sm:pb-24 text-white overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(1200px 600px at 80% -10%, rgba(201,162,39,0.18), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(21,30,40,0.7), transparent 60%), linear-gradient(160deg, #05080C 0%, #0c131d 50%, #151E28 100%)',
-        }}
-      >
-        {/* Fine grid background pattern */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(201,162,39,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(201,162,39,0.04) 1px, transparent 1px)',
-            backgroundSize: '64px 64px',
-            maskImage: 'radial-gradient(ellipse at center, #000 30%, transparent 75%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at center, #000 30%, transparent 75%)',
-          }}
-        />
-
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-7 relative z-10 w-full">
-          <div className="max-w-[980px]">
-            <RevealDiv delay={0}>
-              <div className="flex items-center gap-3.5 sm:gap-4 mb-6">
-                <img
-                  src="/logo.png"
-                  alt="ASGARD-IRI Emblem"
-                  className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 object-contain rounded-full border border-[#c9a227]/40 shadow-[0_0_24px_rgba(201,162,39,0.35)] shrink-0 transition-transform duration-300 hover:scale-105"
-                />
-                <span className="overline no-underline">
-                  Autonomous International Research Institution
-                </span>
-              </div>
-            </RevealDiv>
-
-            <RevealDiv delay={80}>
-              <h1 className="font-['Cormorant_Garamond',Georgia,serif] font-semibold text-[2rem] sm:text-4xl md:text-5xl lg:text-[3.2rem] xl:text-[3.75rem] 2xl:text-[4.5rem] leading-[1.08] sm:leading-[1.04] tracking-[-0.015em] text-white mb-6 break-words">
-                ASGARD International Foundation
-                <br className="hidden sm:block" />
-                <span className="sm:hidden"> </span>
-                <span
-                  style={{
-                    background: 'linear-gradient(120deg, #e3bd4a, #d8b85a 60%, #c9a227)',
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text',
-                    fontStyle: 'italic',
-                  }}
-                >
-                  Advancing Frontier Science,
-                </span>
-                <br />
-                Interdisciplinary Innovation &amp; Global Scholar Fellowship
-              </h1>
-            </RevealDiv>
-
-            <RevealDiv delay={160}>
-              <p className="text-[#a7b0c4] text-base sm:text-lg lg:text-[1.12rem] leading-relaxed max-w-2xl mb-10 font-light">
-                ASGARD Institute of Research &amp; Innovation convenes premier researchers,
-                pioneers transformative technology prototypes, and publishes high-impact
-                open-access journals.
-              </p>
-            </RevealDiv>
-
-            <RevealDiv delay={240}>
-              <div className="flex flex-col xs:flex-row sm:flex-row gap-3.5 sm:gap-4 items-stretch sm:items-center flex-wrap">
-                <Link to="/research" className="btn-gold group justify-center text-center">
-                  <span>Explore Research</span>
-                  <span className="group-hover:translate-x-1 transition-transform">
-                    {pillarIcons.arrowRight}
-                  </span>
-                </Link>
-                <Link to="/opportunities" className="btn-ghost justify-center text-center">
-                  Opportunities
-                </Link>
-              </div>
-            </RevealDiv>
+      {/* ===================== HERO (3D COVERFLOW DESIGN) ===================== */}
+      <section className="asgard-hero-section">
+        <div className="asgard-topbar asgard-container">
+          <div className="asgard-topbar-logo" aria-hidden="true">
+            <img src="/logo.png" alt="" />
           </div>
+          <span className="asgard-eyebrow">
+            Autonomous International Research Institution
+          </span>
         </div>
 
-        {/* Scroll indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2.5 text-[#6b7591] text-[0.68rem] tracking-[0.22em] uppercase z-10 pointer-events-none">
-          <span>Scroll</span>
-          <div className="w-[22px] h-[36px] rounded-[14px] border border-white/30 relative">
-            <span
-              className="absolute top-[7px] left-1/2 -translate-x-1/2 w-[3px] h-[7px] rounded-full bg-[#e3bd4a]"
-              style={{
-                animation: 'scrollDot 1.8s ease-in-out infinite',
-              }}
-            />
+        <div className="asgard-hero asgard-container">
+          {/* LEFT: copy */}
+          <div className="asgard-hero-copy">
+            <h1>
+              ASGARD International Foundation
+              <br />
+              <em>Advancing Frontier Science,</em>
+              <br />
+              Interdisciplinary Innovation &amp; Global Scholar Fellowship
+            </h1>
+            <p className="asgard-lede">
+              ASGARD Institute of Research &amp; Innovation convenes premier researchers,
+              pioneers transformative technology prototypes, and publishes high-impact,
+              open-access journals.
+            </p>
+            <div className="asgard-cta">
+              <Link to="/research" className="asgard-btn asgard-btn-gold">
+                Explore Research <span className="arr" aria-hidden="true">→</span>
+              </Link>
+              <Link to="/opportunities" className="asgard-btn asgard-btn-ghost">
+                Opportunities
+              </Link>
+            </div>
           </div>
-          <style>{`
-            @keyframes scrollDot {
-              0% { opacity: 0; transform: translate(-50%, 0); }
-              40% { opacity: 1; }
-              80% { opacity: 0; transform: translate(-50%, 12px); }
-              100% { opacity: 0; transform: translate(-50%, 12px); }
-            }
-          `}</style>
+
+          {/* RIGHT: 3D coverflow carousel */}
+          <HeroCoverflow slides={summary.heroSlides} />
         </div>
+
+        {/* ===================== SECONDARY NAV ===================== */}
+        <nav aria-label="Institutional sections" className="asgard-subnav">
+          <div className="asgard-subnav-inner asgard-container">
+            {subnavItems.map((item) => (
+              <Link key={item.label} to={item.href}>
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </nav>
       </section>
-
-      {/* ===================== SECONDARY NAV ===================== */}
-      <nav
-        aria-label="Section navigation"
-        className="bg-[#060b18] border-y border-[rgba(201,162,39,0.18)] relative z-20"
-      >
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-7 py-3 flex gap-2 overflow-x-auto scrollbar-none">
-          {subnavItems.map((item, idx) => (
-            <Link
-              key={item.label}
-              to={item.href}
-              className={`text-[0.78rem] font-semibold tracking-[0.16em] uppercase px-4 py-2 rounded-lg whitespace-nowrap shrink-0 transition-all ${
-                idx === 0
-                  ? 'text-[#03060f] bg-gradient-to-br from-[#e3bd4a] to-[#c9a227]'
-                  : 'text-[#a7b0c4] hover:text-[#03060f] hover:bg-gradient-to-br hover:from-[#e3bd4a] hover:to-[#c9a227]'
-              }`}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
 
       {/* ===================== PILLARS ===================== */}
       <section className="py-20 sm:py-28 bg-[#fbf9f3]" id="pillars">
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-7">
+        <div className="max-w-[1240px] 2xl:max-w-[1400px] mx-auto px-5 sm:px-7">
           <RevealDiv className="max-w-[720px] mb-12 sm:mb-14">
             <span className="overline mb-4 no-underline">Integrated Structure</span>
             <h2 className="font-['Cormorant_Garamond',Georgia,serif] font-semibold text-2xl sm:text-4xl lg:text-5xl text-[#03060f] leading-tight tracking-[-0.015em] mb-4">
@@ -532,7 +462,7 @@ export default function HomePage() {
           background: 'linear-gradient(180deg, #fbf9f3, #f7f3ea)',
         }}
       >
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-7">
+        <div className="max-w-[1240px] 2xl:max-w-[1400px] mx-auto px-5 sm:px-7">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 sm:gap-6 mb-10 sm:mb-12">
             <RevealDiv>
               <span className="overline mb-3 no-underline">Active Inquiry</span>
@@ -630,7 +560,7 @@ export default function HomePage() {
 
       {/* ===================== PUBLICATIONS & NEWS ===================== */}
       <section className="py-20 sm:py-28 bg-[#f7f3ea]" id="pn">
-        <div className="max-w-[1240px] mx-auto px-5 sm:px-7">
+        <div className="max-w-[1240px] 2xl:max-w-[1400px] mx-auto px-5 sm:px-7">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-7">
             {/* Recent Publications */}
             <RevealDiv delay={0}>

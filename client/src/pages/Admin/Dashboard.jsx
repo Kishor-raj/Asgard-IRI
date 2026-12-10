@@ -11,6 +11,7 @@ import {
   ChartBarIcon,
   DocumentTextIcon,
   RocketLaunchIcon,
+  PhotoIcon,
 } from '@heroicons/react/24/outline';
 import useFetch from '../../hooks/useFetch';
 import {
@@ -93,7 +94,13 @@ export default function AdminDashboardPage() {
             Real-time operations, account approvals, and institutional data orchestration
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/admin/hero-slides"
+            className="inline-flex items-center gap-1.5 bg-white text-navy border border-grey-200 text-xs font-semibold px-4 py-2 rounded-lg hover:border-gold transition-colors"
+          >
+            <PhotoIcon className="w-4 h-4 text-gold-dark" /> Hero Coverflow Photos
+          </Link>
           <Link
             to="/admin/opportunities"
             className="inline-flex items-center gap-1.5 bg-navy text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gold hover:text-navy transition-colors"
@@ -263,7 +270,20 @@ export default function AdminDashboardPage() {
       </Card>
 
       {/* Quick Navigation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="p-6">
+          <h2 className="font-display font-semibold text-base text-navy mb-2">Hero 3D Coverflow</h2>
+          <p className="text-xs text-grey-600 mb-4 leading-relaxed">
+            Upload, replace, and reorder custom Cloudinary photos displayed in the homepage 3D Coverflow carousel.
+          </p>
+          <Link
+            to="/admin/hero-slides"
+            className="text-xs font-semibold text-navy hover:text-gold flex items-center gap-1"
+          >
+            Customize Coverflow Photos →
+          </Link>
+        </Card>
+
         <Card className="p-6">
           <h2 className="font-display font-semibold text-base text-navy mb-2">User Access Control</h2>
           <p className="text-xs text-grey-600 mb-4 leading-relaxed">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   Cog6ToothIcon,
@@ -6,6 +7,7 @@ import {
   AcademicCapIcon,
   EyeIcon,
   EyeSlashIcon,
+  PhotoIcon,
 } from '@heroicons/react/24/outline';
 import useFetch from '../../hooks/useFetch';
 import {
@@ -218,6 +220,29 @@ export default function AdminSettingsPage() {
               </div>
             </div>
           )}
+        </Card>
+
+        {/* 3D Coverflow Hero Photos Quick Link */}
+        <Card className="p-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex items-start gap-3">
+              <PhotoIcon className="w-5 h-5 text-gold-dark shrink-0 mt-0.5" />
+              <div>
+                <h2 className="font-display font-semibold text-base text-navy">
+                  Homepage 3D Coverflow Photos
+                </h2>
+                <p className="text-xs text-grey-600 mt-1">
+                  Upload and reorder custom photos stored in Cloudinary for the homepage hero 3D coverflow carousel.
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/admin/hero-slides"
+              className="inline-flex items-center gap-1.5 bg-navy text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-gold hover:text-navy transition-colors shrink-0"
+            >
+              Manage Coverflow Photos →
+            </Link>
+          </div>
         </Card>
       </div>
     </div>

@@ -43,7 +43,7 @@ export default function ResearchPage() {
         subtitle="Advancing rigorous, ethical, and high-impact scholarship across artificial intelligence, biotechnology, environmental resilience, and public health."
       />
 
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 py-14 space-y-16">
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 pt-7 sm:pt-9 pb-12 sm:pb-14 space-y-12 sm:space-y-14">
         {/* Research Repository Callout Banner */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-gold/40 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="space-y-1">

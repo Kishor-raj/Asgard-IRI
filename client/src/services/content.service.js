@@ -4,6 +4,9 @@ import api from './api';
 export const getHomeSummary = () =>
   api.get('/home/summary').then((r) => r.data);
 
+export const getHeroSlides = () =>
+  api.get('/home/hero-slides').then((r) => r.data);
+
 // Journals
 export const getJournals = () =>
   api.get('/journals').then((r) => r.data);

@@ -140,6 +140,12 @@ const uploadCover = multer({
   limits: { fileSize: MAX_SIZE },
 });
 
+const uploadHeroSlide = multer({
+  storage: makeStorage('hero-slides', 'image'),
+  fileFilter: makeFilter(IMAGE_MIME),
+  limits: { fileSize: MAX_SIZE },
+});
+
 const uploadAny = multer({
   storage: makeStorage('misc', 'auto'),
   fileFilter: makeFilter(ALL_MIME),
@@ -154,6 +160,7 @@ module.exports = {
   uploadPhoto,
   uploadGallery,
   uploadCover,
+  uploadHeroSlide,
   uploadAny,
 };
 

@@ -84,7 +84,7 @@ export default function AboutPage() {
         subtitle={t('about.subtitle', 'An autonomous, non-partisan international foundation establishing institutional credibility through rigorous research, open publishing, and global scholarship.')}
       />
 
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 py-10 sm:py-14 lg:py-20 space-y-12 sm:space-y-16 lg:space-y-20">
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 pt-7 sm:pt-9 pb-12 sm:pb-16 space-y-10 sm:space-y-14">
         {/* Foundation Overview */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 items-center">
           <div>

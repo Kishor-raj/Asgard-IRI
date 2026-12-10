@@ -42,6 +42,20 @@ exports.getHomeSummary = asyncHandler(async (req, res) => {
      LIMIT 3`
   );
 
+  // 6. Active 3D Coverflow hero slides (gracefully fallback if migration 018 has not run yet)
+  let heroSlides = [];
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, kicker, title, alt_text, image_url, gradient_g1, gradient_g2, display_order
+       FROM hero_slides
+       WHERE is_active = true
+       ORDER BY display_order ASC, id ASC`
+    );
+    heroSlides = rows;
+  } catch (err) {
+    if (err.code !== '42P01') throw err;
+  }
+
   res.status(200).json({
     success: true,
     data: {
@@ -50,6 +64,7 @@ exports.getHomeSummary = asyncHandler(async (req, res) => {
       conferences,
       openOpportunitiesCount: parseInt(oppCount[0]?.count || 0, 10),
       news,
+      heroSlides,
     },
   });
 });
