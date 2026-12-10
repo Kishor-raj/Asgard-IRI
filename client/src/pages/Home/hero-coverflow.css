@@ -1,0 +1,577 @@
+/* =====================================================================
+   ASGARD HERO — 3D COVERFLOW CAROUSEL & SUBNAV (from docs sample)
+   ===================================================================== */
+
+.asgard-hero-section {
+  --bg-0: #060a13;
+  --bg-1: #0a0f1e;
+  --ink: #f2eee1;
+  --muted: #98a2b8;
+  --gold: #e0b054;
+  --gold-soft: rgba(226, 182, 82, 0.35);
+  --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --sans: 'Manrope', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  font-family: var(--sans);
+  color: var(--ink);
+  background:
+    radial-gradient(900px 520px at 88% -12%, rgba(216, 162, 60, 0.13), transparent 62%),
+    radial-gradient(760px 460px at -8% 34%, rgba(59, 86, 157, 0.16), transparent 60%),
+    linear-gradient(118deg, transparent 44%, rgba(226, 182, 82, 0.045) 51%, transparent 58%),
+    linear-gradient(180deg, var(--bg-0) 0%, #080d1a 55%, var(--bg-1) 100%);
+  overflow-x: clip;
+  padding-top: 73px;
+}
+
+@media (min-width: 640px) {
+  .asgard-hero-section {
+    padding-top: 85px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .asgard-hero-section {
+    padding-top: 93px;
+  }
+}
+
+.asgard-container {
+  width: min(94%, 1680px);
+  margin-inline: auto;
+}
+
+/* ---------- top bar ---------- */
+.asgard-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding-top: clamp(1rem, 2.6vh, 1.75rem);
+}
+
+.asgard-topbar-logo {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 182, 82, 0.55);
+  background: radial-gradient(circle at 32% 28%, rgba(226, 182, 82, 0.2), transparent 70%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.asgard-topbar-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.asgard-topbar .asgard-eyebrow {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #cdb26a;
+}
+
+/* ---------- hero layout: text leftmost / horizontal carousel right ---------- */
+.asgard-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(2rem, 5vw, 4.2rem);
+  align-items: center;
+  padding-block: clamp(2rem, 5vh, 4rem) clamp(2.2rem, 6vh, 4.4rem);
+}
+
+.asgard-hero-copy h1 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(1.85rem, 3.1vw, 3.05rem);
+  line-height: 1.14;
+  letter-spacing: 0.01em;
+  margin: 0 0 1.2rem;
+  color: var(--ink);
+}
+
+.asgard-hero-copy h1 em {
+  color: var(--gold);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.asgard-lede {
+  color: var(--muted);
+  max-width: 52ch;
+  margin: 0 0 2rem;
+  line-height: 1.75;
+  font-size: clamp(0.92rem, 1.2vw, 1.02rem);
+}
+
+.asgard-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.asgard-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.asgard-btn-gold {
+  background: linear-gradient(180deg, #ecc06a, #d9a441);
+  color: #221403;
+  box-shadow: 0 12px 28px -12px rgba(217, 164, 65, 0.55);
+}
+
+.asgard-btn-gold .arr {
+  transition: transform 0.25s ease;
+}
+
+.asgard-btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -12px rgba(217, 164, 65, 0.7);
+}
+
+.asgard-btn-gold:hover .arr {
+  transform: translateX(3px);
+}
+
+.asgard-btn-ghost {
+  border: 1px solid rgba(244, 239, 226, 0.24);
+  color: #e9e4d6;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.asgard-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* ---------- carousel stage ---------- */
+.asgard-hero-media {
+  padding: 0 14px 14px 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.asgard-slider-wrap {
+  position: relative;
+}
+
+.asgard-slider-wrap::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  right: -14px;
+  bottom: -14px;
+  border: 1px solid rgba(226, 182, 82, 0.22);
+  border-radius: 22px;
+  pointer-events: none;
+}
+
+.asgard-slider {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0c1220;
+  border: 1px solid var(--gold-soft);
+  box-shadow: 0 26px 60px -26px rgba(0, 0, 0, 0.7);
+  perspective: 1500px;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+.asgard-slider::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(62% 26% at 50% 96%, rgba(224, 176, 84, 0.12), transparent 70%);
+}
+
+/* ---------- coverflow cards ---------- */
+.asgard-slide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 10.5%;
+  right: 10.5%;
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 80% 8%, var(--g1), transparent 55%),
+    linear-gradient(160deg, var(--g2), #0a0f1e 72%);
+  transition: transform 0.85s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.85s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.asgard-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.asgard-slide img.dead {
+  display: none;
+}
+
+.asgard-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 9, 18, 0.12) 0%,
+    rgba(5, 9, 18, 0) 36%,
+    rgba(4, 8, 16, 0.82) 100%
+  );
+}
+
+/* positions: signed distance to the focused card (-2 -1 [0] +1 +2) */
+.asgard-slide.cf-0 {
+  transform: translateX(0) translateZ(0) rotateY(0) scale(1);
+  z-index: 5;
+  filter: brightness(1);
+  box-shadow: 0 0 0 1px var(--gold-soft), 0 34px 60px -28px rgba(0, 0, 0, 0.85);
+}
+
+.asgard-slide.cf-m1 {
+  transform: translateX(-60%) translateY(2.5%) translateZ(-150px) rotateY(38deg) scale(0.85);
+  z-index: 4;
+  filter: brightness(0.55);
+}
+
+.asgard-slide.cf-p1 {
+  transform: translateX(60%) translateY(2.5%) translateZ(-150px) rotateY(-38deg) scale(0.85);
+  z-index: 4;
+  filter: brightness(0.55);
+}
+
+.asgard-slide.cf-m2 {
+  transform: translateX(-102%) translateY(4.5%) translateZ(-280px) rotateY(30deg) scale(0.72);
+  z-index: 3;
+  filter: brightness(0.35);
+}
+
+.asgard-slide.cf-p2 {
+  transform: translateX(102%) translateY(4.5%) translateZ(-280px) rotateY(-30deg) scale(0.72);
+  z-index: 3;
+  filter: brightness(0.35);
+}
+
+.asgard-slide:not(.cf-0) {
+  cursor: pointer;
+}
+
+/* caption only on the focused card */
+.asgard-caption {
+  position: absolute;
+  z-index: 3;
+  left: clamp(14px, 6%, 20px);
+  right: clamp(14px, 6%, 20px);
+  bottom: clamp(14px, 6%, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  opacity: 0;
+  transition: opacity 0.5s ease 0.15s;
+}
+
+.asgard-slide.cf-0 .asgard-caption {
+  opacity: 1;
+}
+
+.asgard-cap-kicker {
+  color: var(--gold);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.asgard-cap-title {
+  font-family: var(--serif);
+  color: #f4efe2;
+  font-weight: 500;
+  font-size: clamp(1.05rem, 2vw, 1.4rem);
+  line-height: 1.28;
+}
+
+.asgard-badge {
+  position: absolute;
+  z-index: 8;
+  top: 16px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(8, 12, 22, 0.55);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f0e6cf;
+}
+
+.asgard-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex: none;
+}
+
+.asgard-progress {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.asgard-progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--gold), #f6d98c);
+}
+
+/* ---------- controls row under the frame ---------- */
+.asgard-controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.7rem, 2vw, 1.1rem);
+  margin-top: 1.05rem;
+}
+
+.asgard-dots {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.asgard-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  background: rgba(244, 239, 226, 0.25);
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.asgard-dot:hover {
+  background: rgba(244, 239, 226, 0.55);
+}
+
+.asgard-dot.active {
+  width: 26px;
+  background: var(--gold);
+}
+
+.asgard-counter {
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  color: #8f99b0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.asgard-ctl {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #e8c579;
+  background: rgba(226, 182, 82, 0.08);
+  border: 1px solid var(--gold-soft);
+  transition: background 0.25s ease, transform 0.25s ease;
+}
+
+.asgard-ctl:hover {
+  background: rgba(226, 182, 82, 0.2);
+  transform: translateY(-2px);
+}
+
+.asgard-ctl svg {
+  display: block;
+}
+
+/* ---------- sub navigation band ---------- */
+.asgard-subnav {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(8, 12, 22, 0.85);
+}
+
+.asgard-subnav-inner {
+  display: flex;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding-block: 0.85rem;
+  scrollbar-width: none;
+}
+
+.asgard-subnav-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.asgard-subnav a {
+  white-space: nowrap;
+  text-decoration: none;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ecc06a, #e0b054);
+  color: #241503;
+  box-shadow: 0 6px 16px -8px rgba(224, 176, 84, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.asgard-subnav a:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 10px 22px -8px rgba(224, 176, 84, 0.7);
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 920px) {
+  .asgard-hero {
+    grid-template-columns: 1fr;
+    gap: 2.2rem;
+    padding-block: 1.5rem 2.2rem;
+  }
+  .asgard-hero-media {
+    order: 2;
+    padding: 0 10px 10px 0;
+  }
+  .asgard-slider {
+    aspect-ratio: 16 / 9;
+  }
+  .asgard-slider-wrap::before {
+    top: 12px;
+    left: 12px;
+    right: -10px;
+    bottom: -10px;
+  }
+  /* tighter spread so side cards peek instead of vanishing off-frame */
+  .asgard-slide.cf-m1 {
+    transform: translateX(-52%) translateY(2.5%) translateZ(-120px) rotateY(36deg) scale(0.82);
+  }
+  .asgard-slide.cf-p1 {
+    transform: translateX(52%) translateY(2.5%) translateZ(-120px) rotateY(-36deg) scale(0.82);
+  }
+  .asgard-slide.cf-m2 {
+    transform: translateX(-88%) translateY(4.5%) translateZ(-230px) rotateY(30deg) scale(0.7);
+  }
+  .asgard-slide.cf-p2 {
+    transform: translateX(88%) translateY(4.5%) translateZ(-230px) rotateY(-30deg) scale(0.7);
+  }
+}
+
+@media (max-width: 480px) {
+  .asgard-counter {
+    display: none;
+  }
+  .asgard-ctl {
+    width: 38px;
+    height: 38px;
+  }
+  .asgard-badge {
+    font-size: 0.58rem;
+    padding: 0.4rem 0.7rem;
+  }
+  .asgard-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* short desktop/laptop viewports (e.g. 1553x694, 1366x768, 1280x720):
+   ensure entire hero + 3D coverflow + controls + subnav fit comfortably above the fold */
+@media (min-width: 921px) and (max-height: 780px) {
+  .asgard-topbar {
+    padding-top: 0.75rem;
+  }
+  .asgard-topbar-logo {
+    width: 38px;
+    height: 38px;
+  }
+  .asgard-hero {
+    padding-block: 1rem 1.25rem;
+    gap: clamp(1.5rem, 3.5vw, 3.2rem);
+  }
+  .asgard-hero-copy h1 {
+    font-size: clamp(1.7rem, 2.7vw, 2.55rem);
+    margin-bottom: 0.8rem;
+  }
+  .asgard-lede {
+    margin-bottom: 1.25rem;
+    font-size: 0.96rem;
+    line-height: 1.65;
+  }
+  .asgard-hero-media {
+    max-width: min(100%, 600px);
+    justify-self: end;
+  }
+  .asgard-controls {
+    margin-top: 0.75rem;
+  }
+  .asgard-subnav-inner {
+    padding-block: 0.65rem;
+  }
+}
+
+/* large displays (1553px+ and tall viewports) */
+@media (min-width: 1536px) and (min-height: 781px) {
+  .asgard-hero {
+    padding-block: clamp(2.4rem, 5.5vh, 4.2rem) clamp(2.6rem, 6vh, 4.4rem);
+  }
+  .asgard-hero-copy h1 {
+    font-size: clamp(2.3rem, 2.85vw, 3.1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asgard-slide,
+  .asgard-caption,
+  .asgard-btn,
+  .asgard-ctl,
+  .asgard-btn-gold .arr {
+    transition: none;
+  }
+  .asgard-progress {
+    display: none;
+  }
+}

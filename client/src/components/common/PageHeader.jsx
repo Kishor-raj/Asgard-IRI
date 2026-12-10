@@ -1,7 +1,7 @@
 export default function PageHeader({ overline, title, subtitle, children }) {
   return (
     <div
-      className="pt-28 sm:pt-32 pb-14 sm:pb-20 relative overflow-hidden text-white"
+      className="py-7 sm:py-9 lg:py-10 relative overflow-hidden text-white"
       style={{
         background:
           'radial-gradient(1000px 400px at 80% -20%, rgba(201,162,39,0.18), transparent 60%), radial-gradient(800px 300px at 10% 120%, rgba(12,20,42,0.7), transparent 60%), linear-gradient(160deg, #03060f 0%, #060b18 45%, #091021 100%)',

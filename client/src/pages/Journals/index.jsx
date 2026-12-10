@@ -28,7 +28,7 @@ export default function JournalsPage() {
         subtitle="High-integrity, peer-reviewed journals published with strict adherence to COPE ethical guidelines and indexed in prominent global academic databases."
       />
 
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 py-14 space-y-12">
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 pt-7 sm:pt-9 pb-12 sm:pb-14 space-y-10 sm:space-y-12">
         {/* Notice on External Portal */}
         <div className="bg-gold/10 border border-gold/30 rounded-xl p-5 flex items-start gap-3.5">
           <BookOpenIcon className="w-5 h-5 text-navy shrink-0 mt-0.5" />

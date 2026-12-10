@@ -9,7 +9,7 @@ export default function PageLayout({ children }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#fbf9f3] text-[#1a2138]">
       <Navbar />
-      <main id="main-content" className={`flex-1 ${!isHome ? 'pt-[76px]' : ''}`}>
+      <main id="main-content" className={`flex-1 ${!isHome ? 'pt-[73px] sm:pt-[85px] lg:pt-[93px]' : ''}`}>
         {children}
       </main>
       <Footer />

@@ -9,12 +9,14 @@ import {
   Cog6ToothIcon,
   ClipboardDocumentListIcon,
   ArrowRightOnRectangleIcon,
+  PhotoIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
 import toast from 'react-hot-toast';
 
 const adminNav = [
   { label: 'Dashboard',     href: '/admin',              icon: <Squares2X2Icon className="w-5 h-5" /> },
+  { label: 'Hero Coverflow', href: '/admin/hero-slides', icon: <PhotoIcon className="w-5 h-5" /> },
   { label: 'Users',         href: '/admin/users',         icon: <UsersIcon className="w-5 h-5" /> },
   { label: 'Research',      href: '/admin/research',      icon: <ClipboardDocumentListIcon className="w-5 h-5" /> },
   { label: 'Journals',      href: '/admin/journals',      icon: <NewspaperIcon className="w-5 h-5" /> },

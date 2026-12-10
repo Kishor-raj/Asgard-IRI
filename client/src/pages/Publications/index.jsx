@@ -57,7 +57,7 @@ export default function PublicationsPage() {
         subtitle="Comprehensive scholarly catalogue comprising peer-reviewed edited volumes, conference proceedings, doctoral monographs, and technical whitepapers."
       />
 
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 py-12">
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-7 pt-7 sm:pt-9 pb-12">
         {/* Controls: Tabs & Search */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 pb-4 border-b border-grey-200">
           <div className="flex gap-2 overflow-x-auto pb-1 max-w-full">

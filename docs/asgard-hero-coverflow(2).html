@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASGARD International Foundation — 3D Coverflow Carousel (Sample)</title>
+
+<!-- =====================================================================
+  ASGARD HERO — VARIANT 3: "3D COVERFLOW" CAROUSEL
+  ---------------------------------------------------------------------
+  HOW IT WORKS
+  · Five cards live in a perspective stage (.slider). The centered card
+    is flat and full-brightness; neighbours are pushed sideways, tilted
+    (rotateY), scaled down and dimmed — the classic "open book" look.
+  · Position classes .cf-m2 / .cf-m1 / .cf-0 / .cf-p1 / .cf-p2 are set
+    by JS from each card's signed distance to the current card, so CSS
+    transitions glide the whole deck whenever the selection changes.
+  · Click a side card (or swipe / arrow keys / dots / arrows) to focus
+    it. Autoplay glides to the next card every DUR ms; it pauses on
+    hover/focus and is disabled under prefers-reduced-motion.
+  · Tuning: spread (translateX %), depth (translateZ px), tilt (rotateY
+    deg) and scale live in the .cf-* classes below.
+  · Images: replace the picsum.photos placeholder URLs in each
+    <figure class="slide"> with the client's real photos — LANDSCAPE
+    orientation (3:2 or 16:9, ~1600×1000). Keep 5 images for the
+    perfect ±2 coverflow; for more, the outer cards simply share the
+    .cf-m2 / .cf-p2 slots.
+====================================================================== -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg-0:#060a13;
+    --bg-1:#0a0f1e;
+    --ink:#f2eee1;
+    --muted:#98a2b8;
+    --gold:#e0b054;
+    --gold-soft:rgba(226,182,82,.35);
+    --serif:'Playfair Display',Georgia,'Times New Roman',serif;
+    --sans:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:
+      radial-gradient(900px 520px at 88% -12%, rgba(216,162,60,.13), transparent 62%),
+      radial-gradient(760px 460px at -8% 34%, rgba(59,86,157,.16), transparent 60%),
+      linear-gradient(118deg, transparent 44%, rgba(226,182,82,.045) 51%, transparent 58%),
+      linear-gradient(180deg, var(--bg-0) 0%, #080d1a 55%, var(--bg-1) 100%);
+    overflow-x:clip;
+  }
+  ::selection{background:rgba(224,176,84,.35)}
+  .container{width:min(94%,1680px);margin-inline:auto}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:.9rem;padding-top:clamp(1.2rem,3vh,1.8rem)}
+  .logo{
+    width:46px;height:46px;flex:none;border-radius:50%;
+    border:1px solid rgba(226,182,82,.55);
+    background:radial-gradient(circle at 32% 28%, rgba(226,182,82,.2), transparent 70%);
+    display:grid;place-items:center;
+    font-family:var(--serif);font-size:1.15rem;color:var(--gold);
+  }
+  .topbar .eyebrow{
+    font-size:.66rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;
+    color:#cdb26a;
+  }
+
+  /* ---------- hero layout: text leftmost / horizontal carousel right ---------- */
+  .hero{
+    display:grid;
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
+    gap:clamp(2rem,5vw,4.2rem);
+    align-items:center;
+    padding-block:clamp(2.4rem,6vh,4.2rem) clamp(2.6rem,7vh,4.6rem);
+  }
+  .hero-copy h1{
+    font-family:var(--serif);font-weight:500;
+    font-size:clamp(1.9rem,4.2vw,3.3rem);
+    line-height:1.14;letter-spacing:.01em;margin:0 0 1.2rem;
+  }
+  .hero-copy h1 em{color:var(--gold);font-style:italic;font-weight:500}
+  .lede{
+    color:var(--muted);max-width:52ch;margin:0 0 2rem;
+    line-height:1.75;font-size:clamp(.92rem,1.2vw,1.02rem);
+  }
+  .cta{display:flex;flex-wrap:wrap;gap:.9rem}
+  .btn{
+    display:inline-flex;align-items:center;gap:.55rem;
+    padding:.85rem 1.5rem;border-radius:999px;text-decoration:none;
+    font-weight:600;font-size:.9rem;line-height:1;
+    transition:transform .25s ease, box-shadow .25s ease, background .25s ease;
+  }
+  .btn-gold{
+    background:linear-gradient(180deg,#ecc06a,#d9a441);color:#221403;
+    box-shadow:0 12px 28px -12px rgba(217,164,65,.55);
+  }
+  .btn-gold .arr{transition:transform .25s ease}
+  .btn-gold:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(217,164,65,.7)}
+  .btn-gold:hover .arr{transform:translateX(3px)}
+  .btn-ghost{
+    border:1px solid rgba(244,239,226,.24);color:#e9e4d6;
+    background:rgba(255,255,255,.03);
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.07)}
+
+  /* ---------- carousel stage ---------- */
+  .hero-media{padding:0 14px 14px 0} /* room for the offset ghost frame */
+  .slider-wrap{position:relative}
+  .slider-wrap::before{
+    content:"";position:absolute;top:18px;left:18px;right:-14px;bottom:-14px;
+    border:1px solid rgba(226,182,82,.22);border-radius:22px;pointer-events:none;
+  }
+  .slider{
+    position:relative;aspect-ratio:3/2;border-radius:20px;overflow:hidden;
+    background:#0c1220;border:1px solid var(--gold-soft);
+    box-shadow:0 26px 60px -26px rgba(0,0,0,.7);
+    perspective:1500px;          /* gives the deck its 3D depth */
+    isolation:isolate;touch-action:pan-y;
+  }
+  .slider::before{ /* faint gold floor glow under the center card */
+    content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(62% 26% at 50% 96%, rgba(224,176,84,.12), transparent 70%);
+  }
+
+  /* ---------- coverflow cards ---------- */
+  .slide{
+    position:absolute;top:0;bottom:0;left:10.5%;right:10.5%; /* card ≈ 79% of stage */
+    margin:0;border-radius:16px;overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 80% 8%, var(--g1), transparent 55%),
+      linear-gradient(160deg, var(--g2), #0a0f1e 72%);
+    transition:transform .85s cubic-bezier(.22,.61,.36,1), filter .85s ease;
+    will-change:transform;backface-visibility:hidden;
+  }
+  .slide img{width:100%;height:100%;object-fit:cover;display:block}
+  .slide img.dead{display:none}
+  .slide::after{ /* bottom shade so captions stay readable */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(5,9,18,.12) 0%, rgba(5,9,18,0) 36%, rgba(4,8,16,.82) 100%);
+  }
+
+  /* positions: signed distance to the focused card (−2 −1 [0] +1 +2) */
+  .cf-0{
+    transform:translateX(0) translateZ(0) rotateY(0) scale(1);
+    z-index:5;filter:brightness(1);
+    box-shadow:0 0 0 1px var(--gold-soft), 0 34px 60px -28px rgba(0,0,0,.85);
+  }
+  .cf-m1{transform:translateX(-60%) translateY(2.5%) translateZ(-150px) rotateY(38deg) scale(.85);
+    z-index:4;filter:brightness(.55)}
+  .cf-p1{transform:translateX(60%) translateY(2.5%) translateZ(-150px) rotateY(-38deg) scale(.85);
+    z-index:4;filter:brightness(.55)}
+  .cf-m2{transform:translateX(-102%) translateY(4.5%) translateZ(-280px) rotateY(30deg) scale(.72);
+    z-index:3;filter:brightness(.35)}
+  .cf-p2{transform:translateX(102%) translateY(4.5%) translateZ(-280px) rotateY(-30deg) scale(.72);
+    z-index:3;filter:brightness(.35)}
+  .slide:not(.cf-0){cursor:pointer} /* click a side card to focus it */
+
+  /* caption only on the focused card */
+  .caption{
+    position:absolute;z-index:3;
+    left:clamp(14px,6%,20px);right:clamp(14px,6%,20px);bottom:clamp(14px,6%,20px);
+    display:flex;flex-direction:column;gap:.4rem;
+    opacity:0;transition:opacity .5s ease .15s;
+  }
+  .cf-0 .caption{opacity:1}
+  .cap-kicker{
+    color:var(--gold);font-size:.68rem;font-weight:700;
+    letter-spacing:.2em;text-transform:uppercase;
+  }
+  .cap-title{
+    font-family:var(--serif);color:#f4efe2;font-weight:500;
+    font-size:clamp(1.05rem,2vw,1.4rem);line-height:1.28;
+  }
+  .badge{
+    position:absolute;z-index:8;top:16px;left:16px;
+    display:inline-flex;align-items:center;gap:.5rem;
+    background:rgba(8,12,22,.55);backdrop-filter:blur(8px);
+    border:1px solid var(--gold-soft);border-radius:999px;
+    padding:.45rem .85rem;font-size:.64rem;font-weight:600;
+    letter-spacing:.14em;text-transform:uppercase;color:#f0e6cf;
+  }
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);flex:none}
+
+  .progress{position:absolute;z-index:8;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.08)}
+  .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#f6d98c)}
+
+  /* ---------- controls row under the frame ---------- */
+  .controls{display:flex;align-items:center;gap:clamp(.7rem,2vw,1.1rem);margin-top:1.05rem}
+  .dots{display:flex;gap:8px;flex:1}
+  .dot{
+    width:9px;height:9px;border-radius:999px;padding:0;border:0;cursor:pointer;
+    background:rgba(244,239,226,.25);transition:width .3s ease,background .3s ease;
+  }
+  .dot:hover{background:rgba(244,239,226,.55)}
+  .dot.active{width:26px;background:var(--gold)}
+  .counter{
+    font-size:.76rem;letter-spacing:.14em;color:#8f99b0;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .ctl{
+    width:42px;height:42px;flex:none;border-radius:50%;cursor:pointer;
+    display:grid;place-items:center;color:#e8c579;
+    background:rgba(226,182,82,.08);border:1px solid var(--gold-soft);
+    transition:background .25s ease,transform .25s ease;
+  }
+  .ctl:hover{background:rgba(226,182,82,.2);transform:translateY(-2px)}
+  .ctl svg{display:block}
+  .toggle .icon-play{display:none}
+  .toggle.paused .icon-play{display:block}
+  .toggle.paused .icon-pause{display:none}
+
+  /* ---------- sub navigation band ---------- */
+  .subnav{border-top:1px solid rgba(255,255,255,.07);background:rgba(8,12,22,.72)}
+  .subnav-inner{display:flex;gap:.35rem;overflow-x:auto;padding-block:.85rem;scrollbar-width:none}
+  .subnav-inner::-webkit-scrollbar{display:none}
+  .subnav a{
+    white-space:nowrap;text-decoration:none;
+    padding:.5rem 1.05rem;border-radius:999px;
+    font-size:.7rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+    color:#aeb6c8;transition:color .25s ease,background .25s ease;
+  }
+  .subnav a:hover{color:#f0e9d8}
+  .subnav a.active{background:var(--gold);color:#241503}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:920px){
+    .hero{grid-template-columns:1fr;gap:2.6rem}
+    .hero-media{order:2;padding:0 10px 10px 0}
+    .slider{aspect-ratio:16/9}
+    .slider-wrap::before{top:12px;left:12px;right:-10px;bottom:-10px}
+    /* tighter spread so side cards peek instead of vanishing off-frame */
+    .cf-m1{transform:translateX(-52%) translateY(2.5%) translateZ(-120px) rotateY(36deg) scale(.82)}
+    .cf-p1{transform:translateX(52%) translateY(2.5%) translateZ(-120px) rotateY(-36deg) scale(.82)}
+    .cf-m2{transform:translateX(-88%) translateY(4.5%) translateZ(-230px) rotateY(30deg) scale(.7)}
+    .cf-p2{transform:translateX(88%) translateY(4.5%) translateZ(-230px) rotateY(-30deg) scale(.7)}
+  }
+  @media (max-width:480px){
+    .counter{display:none}
+    .ctl{width:38px;height:38px}
+    .badge{font-size:.58rem;padding:.4rem .7rem}
+  }
+  /* short screens (e.g. laptops at ~720px height): tighter vertical rhythm */
+  @media (min-width:921px) and (max-height:760px){
+    .topbar{padding-top:1rem}
+    .hero{padding-block:1.4rem 1.8rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .slide{transition:none}
+    .caption{transition:none}
+    .btn,.ctl,.btn-gold .arr{transition:none}
+    .progress{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar container">
+  <div class="logo" aria-hidden="true">A</div>
+  <span class="eyebrow">Autonomous International Research Institution</span>
+</header>
+
+<main>
+  <section class="hero container">
+
+    <!-- LEFT: copy (existing content) -->
+    <div class="hero-copy">
+      <h1>
+        ASGARD International Foundation<br>
+        <em>Advancing Frontier Science,</em><br>
+        Interdisciplinary Innovation &amp; Global Scholar Fellowship
+      </h1>
+      <p class="lede">
+        ASGARD Institute of Research &amp; Innovation convenes premier researchers,
+        pioneers transformative technology prototypes, and publishes high-impact,
+        open-access journals.
+      </p>
+      <div class="cta">
+        <a class="btn btn-gold" href="#research">Explore Research <span class="arr">→</span></a>
+        <a class="btn btn-ghost" href="#opportunities">Opportunities</a>
+      </div>
+    </div>
+
+    <!-- RIGHT: 3D coverflow carousel -->
+    <div class="hero-media" id="heroMedia">
+      <div class="slider-wrap">
+        <div class="slider" id="slider" tabindex="0" role="region"
+             aria-roledescription="carousel" aria-label="Highlights of ASGARD programmes">
+          <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+          <div class="badge">Fellowships · 30 Research Areas</div>
+
+          <!-- Slide 1 -->
+          <figure class="slide" style="--g1:rgba(64,140,201,.28);--g2:#0e2438">
+            <img src="https://picsum.photos/seed/asgard-lab/1200/800" alt="Researchers working in an ASGARD frontier science laboratory" width="1200" height="800" fetchpriority="high" decoding="async" onerror="this.classList.add('dead')">
+            <figcaption class="caption">
+              <span class="cap-kicker">Pillar 01 · Research</span>
+              <span class="cap-title">Frontier Research Labs</span>
+            </figcaption>
+          </figure>
+
+          <!-- Slide 2 -->
+          <figure class="slide" style="--g1:rgba(224,176,84,.22);--g2:#231a0a">
+            <img src="https://picsum.photos/seed/asgard-summit/1200/800" alt="Keynote stage at a global academic summit" width="1200" height="800" loading="lazy" decoding="async" onerror="this.classList.add('dead')">
+            <figcaption class="caption">
+              <span class="cap-kicker">Pillar 02 · Community</span>
+              <span class="cap-title">Global Academic Summits</span>
+            </figcaption>
+          </figure>
+
+          <!-- Slide 3 -->
+          <figure class="slide" style="--g1:rgba(120,88,201,.24);--g2:#161028">
+            <img src="https://picsum.photos/seed/asgard-journal/1200/800" alt="Open-access journals and monographs published by ASGARD" width="1200" height="800" loading="lazy" decoding="async" onerror="this.classList.add('dead')">
+            <figcaption class="caption">
+              <span class="cap-kicker">Pillar 03 · Publishing</span>
+              <span class="cap-title">Open-Access Journals &amp; Monographs</span>
+            </figcaption>
+          </figure>
+
+          <!-- Slide 4 -->
+          <figure class="slide" style="--g1:rgba(64,201,178,.22);--g2:#0a2320">
+            <img src="https://picsum.photos/seed/asgard-ai/1200/800" alt="Robotics and AI prototypes at the AI and Emerging Tech Lab" width="1200" height="800" loading="lazy" decoding="async" onerror="this.classList.add('dead')">
+            <figcaption class="caption">
+              <span class="cap-kicker">Pillar 04 · Technology</span>
+              <span class="cap-title">AI &amp; Emerging Tech Lab</span>
+            </figcaption>
+          </figure>
+
+          <!-- Slide 5 -->
+          <figure class="slide" style="--g1:rgba(201,64,110,.2);--g2:#2a0e1a">
+            <img src="https://picsum.photos/seed/asgard-academy/1200/800" alt="Scholars and fellows of the ASGARD Academy cohort" width="1200" height="800" loading="lazy" decoding="async" onerror="this.classList.add('dead')">
+            <figcaption class="caption">
+              <span class="cap-kicker">Pillar 05 · Education</span>
+              <span class="cap-title">ASGARD Academy &amp; Fellowships</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <!-- controls under the frame -->
+      <div class="controls">
+        <div class="dots" id="dots" role="tablist" aria-label="Choose slide"></div>
+        <span class="counter" id="counter">01 / 05</span>
+        <button class="ctl toggle" id="toggleBtn" aria-label="Pause slideshow" aria-pressed="false">
+          <svg class="icon-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></svg>
+          <svg class="icon-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>
+        </button>
+        <button class="ctl" id="prevBtn" aria-label="Previous slide">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="ctl" id="nextBtn" aria-label="Next slide">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<nav class="subnav" aria-label="Institutional sections">
+  <div class="subnav-inner container">
+    <a class="active" href="#research">Research</a>
+    <a href="#journals">Journals</a>
+    <a href="#conferences">Conferences</a>
+    <a href="#academy">Academy</a>
+    <a href="#ai-technology">AI &amp; Technology</a>
+    <a href="#innovation">Innovation</a>
+    <a href="#consultancy">Consultancy</a>
+  </div>
+</nav>
+
+<script>
+(function(){
+  'use strict';
+  var DUR = 5600; // time the focused card holds before gliding to the next (ms)
+  var REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var slider   = document.getElementById('slider');
+  var media    = document.getElementById('heroMedia');
+  var slides   = Array.prototype.slice.call(slider.querySelectorAll('.slide'));
+  var dotsWrap = document.getElementById('dots');
+  var counter  = document.getElementById('counter');
+  var bar      = document.getElementById('bar');
+  var toggle   = document.getElementById('toggleBtn');
+  var n = slides.length;
+  var cur = 0, elapsed = 0, last = null;
+  var hoverPause = false, focusPause = false, userPaused = false;
+
+  // class name per signed position
+  var CF = { '-2':'cf-m2', '-1':'cf-m1', '0':'cf-0', '1':'cf-p1', '2':'cf-p2' };
+
+  function pad(x){ return String(x).padStart(2,'0'); }
+
+  // signed distance of slide i to the focused card, wrapped into [-2..2]
+  function posOf(i){
+    var d = ((i - cur) % n + n) % n;
+    if(d > n / 2) d -= n;
+    return d;
+  }
+
+  // build dots
+  var dots = slides.map(function(s,i){
+    var b = document.createElement('button');
+    b.className = 'dot';
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-label','Go to slide ' + (i+1) + ': ' + s.querySelector('.cap-title').textContent);
+    b.addEventListener('click', function(){ goTo(i); });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+
+  function render(){
+    slides.forEach(function(s,i){
+      var d = posOf(i);
+      s.classList.remove('cf-m2','cf-m1','cf-0','cf-p1','cf-p2');
+      s.classList.add(CF[d]);
+      s.setAttribute('aria-hidden', String(d !== 0));
+      dots[i].classList.toggle('active', d === 0);
+      dots[i].setAttribute('aria-selected', String(d === 0));
+    });
+    counter.textContent = pad(cur+1) + ' / ' + pad(n);
+  }
+
+  function goTo(idx){
+    if(((idx % n) + n) % n === cur) return;
+    cur = ((idx % n) + n) % n;
+    elapsed = 0;
+    render();
+  }
+  function next(){ goTo(cur + 1); }
+  function prev(){ goTo(cur - 1); }
+
+  function isPaused(){
+    return REDUCED || userPaused || hoverPause || focusPause || document.hidden;
+  }
+
+  // autoplay engine (skipped entirely when the user prefers reduced motion)
+  function tick(ts){
+    if(last === null) last = ts;
+    var dt = ts - last; last = ts;
+    if(!isPaused()){
+      elapsed += Math.min(dt, 100); // clamp: avoid a jump after tab-switch
+      if(elapsed >= DUR){ elapsed = 0; next(); }
+      bar.style.width = Math.min(elapsed / DUR * 100, 100) + '%';
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // pause on hover / keyboard focus
+  media.addEventListener('pointerenter', function(){ hoverPause = true; });
+  media.addEventListener('pointerleave', function(){ hoverPause = false; });
+  media.addEventListener('focusin',  function(){ focusPause = true; });
+  media.addEventListener('focusout', function(e){
+    if(!media.contains(e.relatedTarget)) focusPause = false;
+  });
+
+  // play / pause toggle
+  toggle.addEventListener('click', function(){
+    userPaused = !userPaused;
+    toggle.classList.toggle('paused', userPaused);
+    toggle.setAttribute('aria-pressed', String(userPaused));
+    toggle.setAttribute('aria-label', userPaused ? 'Play slideshow' : 'Pause slideshow');
+  });
+
+  // arrows + dots + click-to-focus side cards
+  document.getElementById('nextBtn').addEventListener('click', next);
+  document.getElementById('prevBtn').addEventListener('click', prev);
+  slider.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight'){ next(); e.preventDefault(); }
+    if(e.key === 'ArrowLeft'){ prev(); e.preventDefault(); }
+  });
+  slides.forEach(function(s,i){
+    s.addEventListener('click', function(){ if(posOf(i) !== 0) goTo(i); });
+  });
+
+  // touch swipe
+  var px = 0, py = 0, swiping = false;
+  slider.addEventListener('pointerdown', function(e){ px = e.clientX; py = e.clientY; swiping = true; });
+  slider.addEventListener('pointerup', function(e){
+    if(!swiping) return; swiping = false;
+    var dx = e.clientX - px, dy = e.clientY - py;
+    if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ (dx < 0 ? next : prev)(); }
+  });
+
+  render();
+  if(!REDUCED) requestAnimationFrame(tick); else bar.style.display = 'none';
+})();
+</script>
+</body>
+</html>

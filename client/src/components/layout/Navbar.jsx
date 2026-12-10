@@ -5,6 +5,7 @@ import { getPublicSchoolActive } from '../../services/content.service';
 import { useTranslation } from 'react-i18next';
 
 const primaryNavLinks = [
+  { key: 'home',          label: 'Home',          href: '/' },
   { key: 'about',         label: 'About',         href: '/about' },
   { key: 'research',      label: 'Research Labs', href: '/research' },
   { key: 'journals',      label: 'Journals',      href: '/journals' },
@@ -108,13 +109,13 @@ export default function Navbar() {
             : 'py-3 sm:py-3.5'
         }`}
       >
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-6">
-          {/* Brand */}
-          <Link to="/" className="flex items-center gap-2.5 sm:gap-3.5 text-white shrink-0 group min-w-0">
+        <div className="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 2xl:gap-5">
+          {/* Brand (non-interactive logo; Home link is in nav) */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 text-white shrink-0 min-w-0 select-none">
             <img
               src="/logo.png"
               alt="ASGARD-IRI"
-              className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 object-contain shrink-0 rounded-full transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_2px_8px_rgba(201,162,39,0.3)]"
+              className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 object-contain shrink-0 rounded-full drop-shadow-[0_2px_8px_rgba(201,162,39,0.3)]"
             />
             <span className="flex flex-col leading-none min-w-0">
               <span className="font-['Cormorant_Garamond',Georgia,serif] font-semibold text-xl sm:text-2xl lg:text-[1.75rem] tracking-[0.04em] text-white">
@@ -124,16 +125,17 @@ export default function Navbar() {
                 IRI
               </span>
             </span>
-          </Link>
+          </div>
 
           {/* Desktop Primary Nav Links */}
-          <nav className="hidden xl:flex items-center gap-1 shrink-0" aria-label="Primary">
+          <nav className="hidden xl:flex items-center gap-0.5 min-[1680px]:gap-1 shrink-0" aria-label="Primary">
             {primaryNavLinks.map((link) => (
               <NavLink
                 key={link.href}
                 to={link.href}
+                end={link.href === '/'}
                 className={({ isActive }) =>
-                  `text-[0.82rem] 2xl:text-[0.84rem] font-medium px-2.5 2xl:px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
+                  `text-[0.81rem] min-[1680px]:text-[0.84rem] font-medium px-2.5 min-[1680px]:px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
                     isActive
                       ? 'text-white bg-[#0e1722]'
                       : 'text-[#a7b0c4] hover:text-white hover:bg-[#1e2d40]'
@@ -198,13 +200,13 @@ export default function Navbar() {
             </div>
 
             {/* Inline secondary links on very large screens (2xl+ >= 1536px) */}
-            <div className="hidden 2xl:flex items-center gap-1">
+            <div className="hidden 2xl:flex items-center gap-0.5 min-[1680px]:gap-1">
               {currentSecondaryNavLinks.map((link) => (
                 <NavLink
                   key={link.href}
                   to={link.href}
                   className={({ isActive }) =>
-                    `text-[0.84rem] font-medium px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
+                    `text-[0.81rem] min-[1680px]:text-[0.84rem] font-medium px-2.5 min-[1680px]:px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
                       isActive
                         ? 'text-white bg-[#0e1722]'
                         : 'text-[#a7b0c4] hover:text-white hover:bg-[#1e2d40]'
